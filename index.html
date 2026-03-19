@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Vegetable Garden Manager</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://cdn.jsdelivr.net/npm/lucide@0.321.0/dist/umd/lucide.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap');
+        body { font-family: 'Inter', 'sans-serif'; }
+        .glass { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); }
+        .card-hover { transition: transform 0.2s; }
+        .card-hover:hover { transform: translateY(-4px); }
+    </style>
+</head>
+<body class="bg-slate-50 min-h-screen text-slate-800">
+
+    <!-- Header -->
+    <header class="bg-green-600 text-white p-4 shadow-lg sticky top-0 z-50">
+        <div class="container mx-auto flex justify-between items-center">
+            <h1 class="text-xl font-bold flex items-center gap-2">
+                <i data-lucide="sprout"></i> 野菜生育管理
+            </h1>
+            <button onclick="toggleModal('add-modal')" class="bg-white text-green-600 px-4 py-2 rounded-full font-semibold flex items-center gap-1 hover:bg-green-50 transition">
+                <i data-lucide="plus-circle" class="w-5 h-5"></i> 新規追加
+            </button>
+        </div>
+    </header>
+
+    <main class="container mx-auto p-4 md:p-8">
+        <!-- Stats Summary -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4">
+                <div class="p-4 bg-green-100 text-green-600 rounded-xl"><i data-lucide="leaf"></i></div>
+                <div>
+                    <p class="text-sm text-slate-500">栽培中</p>
+                    <p id="stat-growing" class="text-2xl font-bold">0</p>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4">
+                <div class="p-4 bg-blue-100 text-blue-600 rounded-xl"><i data-lucide="droplets"></i></div>
+                <div>
+                    <p class="text-sm text-slate-500">本日の水やりが必要</p>
+                    <p id="stat-water" class="text-2xl font-bold">0</p>
+                </div>
+            </div>
+            <div class="bg-white p-6 rounded-2xl shadow-sm border border-slate-100 flex items-center gap-4">
+                <div class="p-4 bg-amber-100 text-amber-600 rounded-xl"><i data-lucide="shopping-basket"></i></div>
+                <div>
+                    <p class="text-sm text-slate-500">収穫間近</p>
+                    <p id="stat-harvest" class="text-2xl font-bold">0</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Vegetable Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="veg-grid">
+            <!-- Cards will be injected here -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="hidden text-center py-20">
+            <div class="flex justify-center mb-4 text-slate-300">
+                <i data-lucide="info" class="w-16 h-16"></i>
+            </div>
+            <h2 class="text-xl font-semibold text-slate-500">管理中の野菜がありません</h2>
+            <p class="text-slate-400">右上の「新規追加」から記録を始めましょう</p>
+        </div>
+    </main>
+
+    <!-- Modal for Adding/Editing -->
+    <div id="add-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden flex items-center justify-center p-4 z-[60]">
+        <div class="bg-white w-full max-w-md rounded-3xl p-6 shadow-2xl">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-xl font-bold">野菜を登録する</h3>
+                <button onclick="toggleModal('add-modal')" class="text-slate-400 hover:text-slate-600">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <form id="veg-form" class="space-y-4">
+                <input type="hidden" id="edit-id">
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">野菜の名前</label>
+                    <input type="text" id="name" required placeholder="例：トマト" class="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-green-500 outline-none">
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">品種</label>
+                    <input type="text" id="variety" placeholder="例：アイコ" class="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-green-500 outline-none">
+                </div>
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">種まき/植付日</label>
+                        <input type="date" id="plantDate" required class="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-green-500 outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-700 mb-1">収穫予定日</label>
+                        <input type="date" id="harvestDate" class="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-green-500 outline-none">
+                    </div>
+                </div>
+                <div>
+                    <label class="block text-sm font-medium text-slate-700 mb-1">メモ</label>
+                    <textarea id="notes" rows="3" placeholder="追肥の予定など" class="w-full px-4 py-2 border border-slate-200 rounded-xl focus:ring-2 focus:ring-green-500 outline-none"></textarea>
+                </div>
+                <button type="submit" class="w-full bg-green-600 text-white py-3 rounded-xl font-bold hover:bg-green-700 transition">
+                    保存する
+                </button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="toast" class="fixed bottom-4 left-1/2 -translate-x-1/2 bg-slate-800 text-white px-6 py-3 rounded-full shadow-lg opacity-0 pointer-events-none transition-all duration-300 z-[100]">
+        メッセージを表示します
+    </div>
+
+    <script>
+        let vegetables = JSON.parse(localStorage.getItem('gardenData')) || [];
+
+        // UI Helpers
+        function toggleModal(id) {
+            const modal = document.getElementById(id);
+            modal.classList.toggle('hidden');
+            if (!modal.classList.contains('hidden')) {
+                document.getElementById('veg-form').reset();
+                document.getElementById('edit-id').value = '';
+            }
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            toast.innerText = msg;
+            toast.classList.replace('opacity-0', 'opacity-100');
+            setTimeout(() => toast.classList.replace('opacity-100', 'opacity-0'), 3000);
+        }
+
+        // Data Management
+        function saveToStorage() {
+            localStorage.setItem('gardenData', JSON.stringify(vegetables));
+            render();
+        }
+
+        document.getElementById('veg-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const id = document.getElementById('edit-id').value;
+            const data = {
+                id: id || Date.now().toString(),
+                name: document.getElementById('name').value,
+                variety: document.getElementById('variety').value,
+                plantDate: document.getElementById('plantDate').value,
+                harvestDate: document.getElementById('harvestDate').value,
+                notes: document.getElementById('notes').value,
+                lastWatered: id ? (vegetables.find(v => v.id === id).lastWatered) : null,
+                status: 'growing'
+            };
+
+            if (id) {
+                const index = vegetables.findIndex(v => v.id === id);
+                vegetables[index] = data;
+            } else {
+                vegetables.push(data);
+            }
+
+            saveToStorage();
+            toggleModal('add-modal');
+            showToast('保存しました');
+        });
+
+        function deleteVeg(id) {
+            if (confirm('このデータを削除してもよろしいですか？')) {
+                vegetables = vegetables.filter(v => v.id !== id);
+                saveToStorage();
+                showToast('削除しました');
+            }
+        }
+
+        function waterVeg(id) {
+            const index = vegetables.findIndex(v => v.id === id);
+            vegetables[index].lastWatered = new Date().toISOString();
+            saveToStorage();
+            showToast('水やりを記録しました');
+        }
+
+        function editVeg(id) {
+            const veg = vegetables.find(v => v.id === id);
+            document.getElementById('edit-id').value = veg.id;
+            document.getElementById('name').value = veg.name;
+            document.getElementById('variety').value = veg.variety;
+            document.getElementById('plantDate').value = veg.plantDate;
+            document.getElementById('harvestDate').value = veg.harvestDate;
+            document.getElementById('notes').value = veg.notes;
+            toggleModal('add-modal');
+        }
+
+        // Rendering
+        function calculateDays(startDate, endDate) {
+            if (!startDate) return 0;
+            const start = new Date(startDate);
+            const end = endDate ? new Date(endDate) : new Date();
+            const diffTime = Math.abs(end - start);
+            return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+        }
+
+        function render() {
+            const grid = document.getElementById('veg-grid');
+            const empty = document.getElementById('empty-state');
+            grid.innerHTML = '';
+
+            if (vegetables.length === 0) {
+                empty.classList.remove('hidden');
+            } else {
+                empty.classList.add('hidden');
+            }
+
+            // Update Stats
+            document.getElementById('stat-growing').innerText = vegetables.length;
+            const today = new Date().toISOString().split('T')[0];
+            const waterNeeded = vegetables.filter(v => !v.lastWatered || v.lastWatered.split('T')[0] !== today).length;
+            document.getElementById('stat-water').innerText = waterNeeded;
+
+            vegetables.forEach(veg => {
+                const age = calculateDays(veg.plantDate);
+                const isWateredToday = veg.lastWatered && veg.lastWatered.split('T')[0] === today;
+                
+                const card = document.createElement('div');
+                card.className = "bg-white rounded-3xl shadow-sm border border-slate-100 overflow-hidden card-hover";
+                card.innerHTML = `
+                    <div class="p-6">
+                        <div class="flex justify-between items-start mb-4">
+                            <div>
+                                <h4 class="text-xl font-bold text-slate-800">${veg.name}</h4>
+                                <p class="text-sm text-slate-400">${veg.variety || '品種未登録'}</p>
+                            </div>
+                            <span class="px-3 py-1 bg-green-50 text-green-600 text-xs font-bold rounded-full uppercase">
+                                ${age}日目
+                            </span>
+                        </div>
+                        
+                        <div class="space-y-3 mb-6">
+                            <div class="flex items-center gap-3 text-sm text-slate-600">
+                                <i data-lucide="calendar" class="w-4 h-4 text-slate-400"></i>
+                                <span>植付: ${veg.plantDate}</span>
+                            </div>
+                            <div class="flex items-center gap-3 text-sm text-slate-600">
+                                <i data-lucide="target" class="w-4 h-4 text-slate-400"></i>
+                                <span>収穫予定: ${veg.harvestDate || '未設定'}</span>
+                            </div>
+                            ${veg.notes ? `
+                            <div class="p-3 bg-slate-50 rounded-xl text-xs text-slate-500 mt-2 italic">
+                                "${veg.notes}"
+                            </div>` : ''}
+                        </div>
+
+                        <div class="flex gap-2">
+                            <button onclick="waterVeg('${veg.id}')" class="flex-1 flex items-center justify-center gap-2 py-2 rounded-xl transition font-semibold ${isWateredToday ? 'bg-blue-50 text-blue-400' : 'bg-blue-600 text-white hover:bg-blue-700'}">
+                                <i data-lucide="droplet" class="w-4 h-4"></i> ${isWateredToday ? '完了' : '水やり'}
+                            </button>
+                            <button onclick="editVeg('${veg.id}')" class="p-2 bg-slate-100 text-slate-600 rounded-xl hover:bg-slate-200 transition">
+                                <i data-lucide="edit-3" class="w-5 h-5"></i>
+                            </button>
+                            <button onclick="deleteVeg('${veg.id}')" class="p-2 bg-red-50 text-red-400 rounded-xl hover:bg-red-100 transition">
+                                <i data-lucide="trash-2" class="w-5 h-5"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+                grid.appendChild(card);
+            });
+            lucide.createIcons();
+        }
+
+        // Init
+        window.onload = () => {
+            render();
+            lucide.createIcons();
+        };
+    </script>
+</body>
+</html>
